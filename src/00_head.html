@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Penguin Express</title>
+<meta name="description" content="A 3D browser game: drive a dog sled across a frozen lake, stack wobbly penguins into a tower and deliver each one to the igloo that matches its hat. Four worlds: Papercut, Morning, Sunset and Aurora. A stacking arcade game seen from above like a miniature diorama, made with three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--card:#fffaf0;--ink:#1f3350;--soft:#5b7190;--red:#e2513f;--redd:#b23a2b;--blue:#2f86d6;--blued:#1f63a5;--line:#e4dccb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#5fa8d8;color:var(--ink);font:600 16px/1.35 "Baloo 2","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid #ffc83d;outline-offset:3px}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+.pill{background:var(--card);border-radius:999px;box-shadow:0 0 0 2px #ffffffb0,0 6px 18px #0b254a38}
+#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#hud button{pointer-events:auto}
+#stats{display:flex;padding:5px 8px}
+#stats div{padding:2px 14px;text-align:center;line-height:1.1}
+#stats div+div{border-left:2px solid var(--line)}
+#stats small{display:block;white-space:nowrap;font-size:13px;color:var(--soft)}
+#stats b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+#pips{display:flex;gap:5px;margin:9px 0 0 12px;min-height:18px}
+#pips i{width:17px;height:15px;border-radius:9px 9px 4px 4px;border:2px solid #fff;box-shadow:0 2px 5px #0b254a40;animation:pop .25s}
+.r{display:flex;gap:8px;align-items:center}
+#clock{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 9px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;height:46px}
+#clock.low{color:var(--red);animation:beat 1s infinite}
+.ib{width:46px;height:46px;display:grid;place-items:center}
+.ib:active{transform:scale(.93)}
+.ib svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#whistle{position:fixed;right:22px;bottom:26px;width:78px;height:78px;overflow:hidden}
+#whistle svg{width:38px;height:38px;position:relative}
+#whistle s{position:absolute;inset:0;background:#ffc83d;transform-origin:bottom;transform:scaleY(1)}
+#map{position:fixed;left:18px;bottom:20px;width:128px;height:128px;border-radius:50%;border:5px solid var(--card);background:var(--card);box-shadow:0 0 0 2px #ffffffb0,0 6px 18px #0b254a50}
+#hintk{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:8px 20px;font-size:15px;text-align:center;transition:opacity .6s;pointer-events:none;max-width:calc(100vw - 320px)}
+#toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px) scale(.9);opacity:0;transition:.25s;font-size:clamp(24px,4.4vw,38px);font-weight:800;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-align:center;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.pop{position:fixed;left:0;top:0;font-weight:800;font-size:25px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none}
+.arr{position:fixed;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none}
+.arr svg{overflow:visible;width:100%;height:100%;filter:drop-shadow(0 3px 5px #0b254a55)}
+#joy{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:4px solid #ffffffa0;background:#ffffff22;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;box-shadow:0 4px 10px #0b254a50}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:18px 16px;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 45%,#0c2c5626,#0c2c5678)}
+.card{background:var(--card);border-radius:30px;box-shadow:0 0 0 3px #ffffffa8,0 22px 50px #0b254a59;padding:20px 30px 22px;text-align:center;width:min(560px,100%)}
+.card svg.logo{width:84px;height:84px;margin:-58px auto 0;display:block;filter:drop-shadow(0 6px 8px #0b254a40)}
+h1{font-size:clamp(36px,7vw,50px);line-height:1.05;margin:4px 0 2px;font-weight:800;letter-spacing:-.5px}
+.card p{margin:0;color:var(--soft)}
+.row{display:flex;gap:12px;margin-top:16px}
+.btn{flex:1;border-radius:19px;padding:10px 12px 11px;color:#fff;font-size:20px;font-weight:800;line-height:1.15;background:var(--red);box-shadow:0 5px 0 var(--redd);transition:.1s}
+.btn small{display:block;font-size:14px;font-weight:600}
+.btn.b{background:var(--blue);box-shadow:0 5px 0 var(--blued)}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--redd)}
+#worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(940px,100%)}
+#worlds button{background:var(--card);border-radius:22px;padding:8px 8px 10px;text-align:left;box-shadow:0 0 0 2px #ffffff90,0 10px 24px #0b254a3d;transition:.18s}
+#worlds button:hover{transform:translateY(-4px)}
+#worlds button[aria-pressed=true]{box-shadow:0 0 0 4px #ffc83d,0 14px 30px #0b254a55;transform:translateY(-4px)}
+#worlds img,#worlds .ph{width:100%;aspect-ratio:16/10;border-radius:15px;display:block;object-fit:cover}
+#worlds b{display:block;font-size:18px;font-weight:800;margin:6px 6px 0;line-height:1.15}
+#worlds span{display:block;font-size:14px;font-weight:500;color:var(--soft);margin:2px 6px 0;line-height:1.25}
+.keys{color:#fff;font-size:15px;text-shadow:0 1px 6px #0b254a;text-align:center}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.sum div{background:#f1eadb;border-radius:16px;padding:9px 4px}
+.sum b{display:block;font-size:29px;font-weight:800;line-height:1.05}
+.sum small{font-size:13px;color:var(--soft)}
+#rec{display:inline-block;background:#ffc83d;border-radius:99px;padding:3px 16px;margin-top:6px}
+.link{margin-top:15px;text-decoration:underline;color:var(--soft);min-height:32px}
+#load{position:fixed;inset:0;background:#4f9fd6;color:#fff;display:grid;place-content:center;justify-items:center;gap:12px;font-size:19px;transition:opacity .5s;text-align:center;padding:20px}
+#load svg{width:96px;height:96px;animation:waddle .8s infinite ease-in-out}
+@keyframes waddle{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.3)}}
+@keyframes beat{50%{transform:scale(1.06)}}
+@media(max-width:700px){#map{width:100px;height:100px;left:14px}#worlds{grid-template-columns:repeat(2,minmax(0,1fr))}#worlds span{display:none}.ov{justify-content:safe center;padding-top:52px}
+#stats div{padding:2px 9px}#stats b{font-size:18px}#clock{padding-right:12px;font-size:17px}.r{gap:6px}.ib{width:44px;height:44px}.card{padding:18px 18px 20px}.sum{grid-template-columns:repeat(2,1fr)}#hintk{bottom:120px;max-width:92vw;width:max-content}}
+@media(max-height:620px) and (min-width:701px){#worlds img,#worlds .ph{aspect-ratio:16/7}#worlds span{display:none}.card p.s{display:none}.card svg.logo{width:60px;height:60px;margin-top:-40px}.ov{gap:12px;padding-top:44px}.row{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute"><symbol id="pg" viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#26344f"/><path d="M50 88c-21 0-31-13-31-28 0-14 9-21 18-21 6 0 10 3 13 7 3-4 7-7 13-7 9 0 18 7 18 21 0 15-10 28-31 28z" fill="#fff"/><circle cx="35" cy="57" r="6.500" fill="#1b2438"/><circle cx="65" cy="57" r="6.500" fill="#1b2438"/><circle cx="37" cy="54.500" r="2.300" fill="#fff"/><circle cx="67" cy="54.500" r="2.300" fill="#fff"/><path d="M41 63q9-6 18 0l-9 11z" fill="#ff9d2e"/><circle cx="26" cy="68" r="5" fill="#ffb3ae"/><circle cx="74" cy="68" r="5" fill="#ffb3ae"/><path d="M13 42C15 20 32 12 50 12s35 8 37 30q-37-12-74 0z" fill="#e2513f"/><path d="M11 45q39-15 78 0l-2-10q-37-12-74 0z" fill="#ffd9d1"/><circle cx="50" cy="11" r="9" fill="#fff"/></symbol></svg>
+
+<div id="hud" class="hide">
+ <div><div id="stats" class="pill"><div><small>Score</small><b id="sc">0</b></div><div><small>Tower</small><b id="st">0</b></div><div><small>Best</small><b id="be">0</b></div></div><div id="pips" aria-label="Hat order in the tower"></div></div>
+ <div class="r"><div id="clock" class="pill"><svg viewBox="0 0 36 36" width="30" height="30"><circle cx="18" cy="18" r="15" fill="#fff" stroke="#1f3350" stroke-width="2.500"/><line id="hand" x1="18" y1="18" x2="18" y2="8" stroke="#e2513f" stroke-width="3" stroke-linecap="round"/></svg><span id="tm">3:00</span></div>
+ <button class="pill ib" id="mute" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1f3350"/><path class="w" d="M16.500 9q2 3 0 6M19 6.500q4 5.500 0 11"/></svg></button>
+ <button class="pill ib" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button></div>
+</div>
+<button id="whistle" class="pill ib hide" aria-label="Whistle to call penguins"><s></s><svg viewBox="0 0 32 32"><path d="M4 11h15l8-3v6l-4 1a8 8 0 1 1-13 0H4z" fill="#fff"/><circle cx="16" cy="19" r="2.800" fill="#e2513f"/><path d="M12 6V3M17 6l1-3M7 7 5 4"/></svg></button>
+<canvas id="map" class="hide" width="260" height="260" aria-hidden="true"></canvas>
+<div id="hintk" class="pill hide">Get close to pick up a penguin</div>
+<div id="toast" role="status"></div><div id="fx"></div>
+<div id="joy" class="hide"><i></i></div>
+
+<div id="title" class="ov hide">
+ <div class="card"><svg class="logo"><use href="#pg"/></svg><h1>Penguin Express</h1><p class="s">Stack penguins and sled them home to the matching igloo</p>
+ <div class="row"><button class="btn" id="day">Day run<small>3 minutes, scored</small></button><button class="btn b" id="zen">Free ride<small>No timer</small></button></div></div>
+ <div id="worlds" role="group" aria-label="Choose a world"></div>
+ <div class="keys">WASD, arrow keys or drag to steer · Space to whistle</div>
+</div>
+<div id="pause" class="ov hide"><div class="card" style="width:min(400px,100%)"><h1>Taking a break</h1><div class="row"><button class="btn b" id="resume">Resume</button><button class="btn" id="finish">End run</button></div></div></div>
+<div id="end" class="ov hide"><div class="card"><svg class="logo"><use href="#pg"/></svg><h1 id="endt">Day's over!</h1><p id="ende"></p><div id="rec" class="hide">New best score</div>
+ <div class="sum"><div><b id="e1">0</b><small>Delivered</small></div><div><b id="e2">0</b><small>Tallest tower</small></div><div><b id="e3">0</b><small>Best chain</small></div><div><b id="e4">0</b><small>Total score</small></div></div>
+ <div class="row"><button class="btn" id="again">Play again</button><button class="btn b" id="home">Change world</button></div></div></div>
+<div id="load"><svg><use href="#pg"/></svg><span id="loadt">Freezing the lake…</span></div>
+
+<script>window.__lt=setTimeout(()=>{document.getElementById('loadt').textContent='Slow connection, still loading the 3D engine…'},6000);
+window.addEventListener('error',e=>{const l=document.getElementById('load');if(l&&!l.classList.contains('hide'))document.getElementById('loadt').textContent='The game could not start in this browser. Try a recent Chrome, Edge or Safari.'});</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
